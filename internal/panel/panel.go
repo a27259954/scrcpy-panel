@@ -19,6 +19,7 @@ import (
 	"scrcpy-panel/internal/scrcpy"
 	"scrcpy-panel/internal/session"
 	"scrcpy-panel/internal/store"
+	"scrcpy-panel/internal/webcam"
 )
 
 // Events sent to the frontend.
@@ -26,12 +27,16 @@ const (
 	EventDevices  = "devices"
 	EventSessions = "sessions"
 	EventLog      = "log"
+	EventInstall  = "install"
+	EventDownload = "download"
 )
 
 func init() {
 	application.RegisterEvent[[]adb.Device](EventDevices)
 	application.RegisterEvent[[]session.Session](EventSessions)
 	application.RegisterEvent[session.LogLine](EventLog)
+	application.RegisterEvent[scrcpy.Install](EventInstall)
+	application.RegisterEvent[Download](EventDownload)
 }
 
 // Error reaches the frontend as the cause of a rejected call. The frontend
@@ -58,20 +63,25 @@ func fail(code string, err error) error {
 
 // Panel is the service bound to the frontend.
 type Panel struct {
+	ctx      context.Context // ends with the application
 	store    *store.Store
 	sessions session.Manager
 
-	mu      sync.Mutex
-	install scrcpy.Install
-	devices []adb.Device
-	retrack context.CancelFunc // restarts device tracking
+	mu       sync.Mutex
+	install  scrcpy.Install
+	download Download
+	devices  []adb.Device
+	retrack  context.CancelFunc // restarts device tracking
 
 	// Reading lists starts a server on the device; one at a time.
 	listMu sync.Mutex
 }
 
 func New(s *store.Store) *Panel {
-	return &Panel{store: s, devices: []adb.Device{}, retrack: func() {}}
+	return &Panel{
+		ctx: context.Background(), store: s, download: Download{Available: scrcpy.CanDownload()},
+		devices: []adb.Device{}, retrack: func() {},
+	}
 }
 
 // ServiceStartup is called by Wails.
@@ -79,8 +89,12 @@ func (p *Panel) ServiceStartup(ctx context.Context, _ application.ServiceOptions
 	events := application.Get().Event
 	p.sessions.OnChange = func(s []session.Session) { events.Emit(EventSessions, s) }
 	p.sessions.OnLog = func(l session.LogLine) { events.Emit(EventLog, l) }
-	p.detect(ctx)
+	p.ctx = ctx
+	in := p.detect(ctx)
 	go p.trackDevices(ctx)
+	if in.Outdated() || in.Path == "" && p.store.Data().Settings.ScrcpyPath == "" {
+		p.DownloadScrcpy()
+	}
 	return nil
 }
 
@@ -99,6 +113,8 @@ type State struct {
 	Sections []options.Section `json:"sections"`
 	Options  []options.Option  `json:"options"`
 	Install  scrcpy.Install    `json:"install"`
+	Download Download          `json:"download"`
+	Webcam   webcam.Status     `json:"webcam"`
 	Devices  []adb.Device      `json:"devices"`
 	Sessions []session.Session `json:"sessions"`
 	Data     store.Data        `json:"data"`
@@ -107,8 +123,13 @@ type State struct {
 func (p *Panel) Load() State {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	status := webcam.Check()
+	modes := slices.Clone(options.Modes)
+	if status == webcam.StatusUnsupported {
+		modes = slices.DeleteFunc(modes, func(m options.Mode) bool { return m == options.ModeWebcam })
+	}
 	return State{
-		OS: runtime.GOOS, Modes: options.Modes, Sections: options.Sections, Options: options.All(),
+		OS: runtime.GOOS, Modes: modes, Download: p.download, Webcam: status, Sections: options.Sections, Options: options.All(),
 		Install: p.install, Devices: p.devices, Sessions: p.sessions.List(), Data: p.store.Data(),
 	}
 }
@@ -150,6 +171,51 @@ func (p *Panel) SaveDraft(c options.Config) error {
 	return fail("save", p.store.Update(func(d *store.Data) { d.Draft = c }))
 }
 
+// Download is the state of fetching scrcpy, which happens by itself when it is
+// not installed.
+type Download struct {
+	Available bool   `json:"available"` // there is a build for this system
+	Active    bool   `json:"active"`
+	Done      int64  `json:"done"` // bytes
+	Total     int64  `json:"total"`
+	Error     string `json:"error"`
+}
+
+// DownloadScrcpy fetches scrcpy in the background and switches to it.
+func (p *Panel) DownloadScrcpy() {
+	p.mu.Lock()
+	start := scrcpy.CanDownload() && !p.download.Active
+	p.mu.Unlock()
+	if !start {
+		return
+	}
+	p.setDownload(Download{Active: true})
+	go func() {
+		var shown time.Time
+		err := scrcpy.Download(p.ctx, func(done, total int64) {
+			if now := time.Now(); now.Sub(shown) > 100*time.Millisecond {
+				shown = now
+				p.setDownload(Download{Active: true, Done: done, Total: total})
+			}
+		})
+		if err != nil {
+			p.setDownload(Download{Error: err.Error()})
+			return
+		}
+		in := p.detect(p.ctx)
+		p.setDownload(Download{})
+		application.Get().Event.Emit(EventInstall, in)
+	}()
+}
+
+func (p *Panel) setDownload(d Download) {
+	d.Available = scrcpy.CanDownload()
+	p.mu.Lock()
+	p.download = d
+	p.mu.Unlock()
+	application.Get().Event.Emit(EventDownload, d)
+}
+
 // Preview is the command line a config leads to.
 type Preview struct {
 	Command  string            `json:"command"`
@@ -160,12 +226,45 @@ type Preview struct {
 }
 
 func (p *Panel) Preview(serial string, c options.Config) Preview {
+	in, _ := p.current()
 	r := options.Build(c)
-	args := []string{"scrcpy"}
+	return Preview{Command: program(in, serial, c.Mode, r.Args).Command(), Problems: r.Problems, Inactive: options.Inactive(c)}
+}
+
+// program is what runs args, which come from options.Build.
+func program(in scrcpy.Install, serial string, mode options.Mode, args []string) session.Program {
 	if serial != "" {
-		args = append(args, "--serial="+serial)
+		args = append([]string{"--serial=" + serial}, args...)
 	}
-	return Preview{Command: options.Join(append(args, r.Args...)), Problems: r.Problems, Inactive: options.Inactive(c)}
+	if mode == options.ModeWebcam {
+		self, _ := os.Executable()
+		return session.Program{
+			Path: self, Name: "scrcpy-panel", Args: append([]string{webcam.CommandRun}, args...), Env: in.Env(),
+			Attached: true, // it has no window, so it must not outlive ours
+		}
+	}
+	return session.Program{Path: in.Path, Name: "scrcpy", Args: args, Env: in.Env()}
+}
+
+// InstallWebcam sets up the camera component. Windows asks the user to approve.
+func (p *Panel) InstallWebcam() (webcam.Status, error) { return changeWebcam(webcam.Install) }
+
+// RemoveWebcam undoes InstallWebcam.
+func (p *Panel) RemoveWebcam() (webcam.Status, error) {
+	for _, s := range p.sessions.List() {
+		if s.Mode == options.ModeWebcam {
+			p.sessions.Stop(s.ID)
+		}
+	}
+	return changeWebcam(webcam.Remove)
+}
+
+func changeWebcam(change func() error) (webcam.Status, error) {
+	err := change()
+	if errors.Is(err, webcam.ErrCancelled) {
+		err = nil // the status tells
+	}
+	return webcam.Check(), fail("webcam", err)
 }
 
 // Start launches a session. name is only used for display.
@@ -178,7 +277,7 @@ func (p *Panel) Start(serial, name string, c options.Config) (session.Session, e
 	if len(r.Problems) > 0 {
 		return session.Session{}, &Error{Code: "invalid", Detail: r.Problems[0].Key}
 	}
-	s, err := p.sessions.Start(in, session.Session{Serial: serial, Name: name, Mode: c.Mode}, r.Args)
+	s, err := p.sessions.Start(program(in, serial, c.Mode, r.Args), session.Session{Serial: serial, Name: name, Mode: c.Mode})
 	return s, fail("start", err)
 }
 

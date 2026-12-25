@@ -1,4 +1,4 @@
-scrcpy 5.1 <https://github.com/Genymobile/scrcpy>
+scrcpy 5.2 <https://github.com/Genymobile/scrcpy>
 Usage: scrcpy [options]
 
 Options:
@@ -446,8 +446,8 @@ Options:
 
     --render-driver=name
         Request SDL to use the given render driver (this is just a hint).
-        Supported names are currently "direct3d", "opengl", "opengles2",
-        "opengles", "metal" and "software".
+        Supported names are currently "direct3d", "direct3d11", "direct3d12",
+        "opengl", "opengles2", "metal", "vulkan", "gpu" and "software".
         <https://wiki.libsdl.org/SDL_HINT_RENDER_DRIVER>
 
     --render-fit=mode
@@ -542,6 +542,9 @@ Options:
         This option is similar to --video-buffer, but specific to V4L2 sink.
         Default is 0 (no buffering).
         This option is only available on Linux.
+
+    --vd-desktop-mode
+        Make the virtual display eligible for desktop mode (Android 17+).
 
     --vd-name=name
         Set the name of the virtual display created by scrcpy.

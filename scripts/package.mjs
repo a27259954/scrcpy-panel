@@ -3,7 +3,8 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { findZig } from "./zig.mjs";
 
 const root = join(import.meta.dirname, "..");
 const release = join(root, "bin", "release");
@@ -33,9 +34,15 @@ function npmPackages() {
     .map(([path, p]) => [`${path.split("node_modules/").pop()} ${p.version}`, join(frontend, path), p.license]);
 }
 
+// The parts of the C runtime that end up in the webcam component.
+function nativeLibraries() {
+  const { lib } = findZig();
+  return [["Zig compiler-rt", dirname(lib)], ["mingw-w64 runtime", join(lib, "libc", "mingw")]];
+}
+
 // Many packages share the same text, so list them together.
 const byText = new Map();
-for (const [name, dir, declared] of [...goModules(), ...npmPackages()]) {
+for (const [name, dir, declared] of [...goModules(), ...nativeLibraries(), ...npmPackages()]) {
   const text = licenceText(dir) || (declared ? `Declared licence: ${declared}` : "");
   if (!text) throw new Error(`no licence found for ${name}`);
   byText.set(text, [...(byText.get(text) ?? []), name]);

@@ -2,13 +2,13 @@ package session
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"scrcpy-panel/internal/options"
-	"scrcpy-panel/internal/scrcpy"
 )
 
 // The test binary doubles as a fake scrcpy.
@@ -22,6 +22,10 @@ func TestMain(m *testing.M) {
 		fmt.Println("INFO: running")
 		time.Sleep(time.Minute)
 		os.Exit(0)
+	case "read":
+		fmt.Println("INFO: running")
+		io.Copy(io.Discard, os.Stdin)
+		os.Exit(0)
 	}
 	os.Exit(m.Run())
 }
@@ -34,7 +38,7 @@ func start(t *testing.T, behaviour string) (*Manager, Session) {
 		t.Fatal(err)
 	}
 	m := &Manager{}
-	s, err := m.Start(scrcpy.Install{Path: self}, Session{Serial: "abc", Mode: options.ModeCamera}, []string{"--no-audio"})
+	s, err := m.Start(Program{Path: self, Name: "scrcpy", Args: []string{"--serial=abc", "--no-audio"}, Attached: behaviour == "read"}, Session{Serial: "abc", Mode: options.ModeCamera})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,6 +86,18 @@ func TestStop(t *testing.T) {
 	}
 }
 
+func TestStopAttached(t *testing.T) {
+	m, s := start(t, "read")
+	waitFor(t, "output", func() bool { return len(m.Log(s.ID)) > 0 })
+	if m.List()[0].State != StateRunning {
+		t.Fatal("ended before it was stopped")
+	}
+	m.Stop(s.ID)
+	if got := m.List()[0]; got.State != StateExited || got.ExitCode != 0 {
+		t.Errorf("got %+v", got)
+	}
+}
+
 func TestDiagnose(t *testing.T) {
 	tests := []struct {
 		line string
@@ -95,6 +111,8 @@ func TestDiagnose(t *testing.T) {
 		{"java.io.IOException: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3)", 1, IssueCamera},
 		{"java.lang.SecurityException: Injecting input events requires the caller to have the INJECT_EVENTS permission", 0, IssueInput},
 		{"ERROR: Could not find any ADB device", 1, IssueNoDevice},
+		{"ERROR: could not create the virtual camera: 0x80070005 Access is denied.", 1, IssueWebcam},
+		{"ERROR: the webcam is already running", 1, IssueWebcamBusy},
 	}
 	for _, tt := range tests {
 		if got := Diagnose([]string{tt.line}, tt.code); got != tt.want {

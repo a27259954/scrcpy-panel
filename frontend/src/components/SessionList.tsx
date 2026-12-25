@@ -1,8 +1,8 @@
-import { Button } from "@fluentui/react-components";
+import { Button, Tooltip } from "@fluentui/react-components";
 import { Dismiss16Regular, Stop16Regular } from "@fluentui/react-icons";
 import { Events } from "@wailsio/runtime";
 import { useEffect, useRef, useState } from "react";
-import { copy, type Device, Panel, type Session, SessionState } from "../api";
+import { copy, type Device, Mode, Panel, type Session, SessionState } from "../api";
 import { type Messages, useMessages } from "../i18n";
 
 interface Props { sessions: Session[]; devices: Device[] }
@@ -24,7 +24,11 @@ export function SessionList({ sessions, devices }: Props) {
               <span className="status" data-status={failed ? "failed" : s.state}>{status}</span>
               <span className="session-name">{s.name || t.mode[s.mode as keyof Messages["mode"]]}</span>
               <span className="note">{devices.find((d) => d.serial === s.serial)?.model || s.serial}</span>
-              <span className={failed ? "session-issue error" : "session-issue warn"}>{s.issue && t.issue[s.issue as keyof Messages["issue"]]}</span>
+              <span className={failed ? "session-issue error" : s.issue ? "session-issue warn" : "session-issue note"}>
+                {s.issue ? t.issue[s.issue as keyof Messages["issue"]] : s.mode === Mode.ModeWebcam && s.state === SessionState.StateRunning && (
+                  <Tooltip relationship="description" content={t.ui.webcamSharing}><span className="has-hint">{t.ui.webcamInUse}</span></Tooltip>
+                )}
+              </span>
               <Button appearance="subtle" size="small" aria-expanded={openLog === s.id} onClick={() => setOpenLog(openLog === s.id ? "" : s.id)}>{t.ui.log}</Button>
               {exited
                 ? <Button appearance="subtle" size="small" icon={<Dismiss16Regular />} title={t.ui.remove} aria-label={t.ui.remove} onClick={() => Panel.Remove(s.id)} />

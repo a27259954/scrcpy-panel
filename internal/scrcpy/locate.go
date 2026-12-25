@@ -1,4 +1,4 @@
-// Package scrcpy finds the scrcpy executable and reads device values through it.
+// Package scrcpy finds or downloads scrcpy and reads device values through it.
 package scrcpy
 
 import (
@@ -55,7 +55,8 @@ func output(ctx context.Context, path string, args ...string) string {
 	return strings.ReplaceAll(string(out), "\r\n", "\n")
 }
 
-// search lists the places package managers and archives put scrcpy in.
+// search lists the places package managers and archives put scrcpy in, followed
+// by our own.
 func search() []string {
 	var found []string
 	add := func(paths ...string) {
@@ -82,6 +83,7 @@ func search() []string {
 		add(glob(os.Getenv("LOCALAPPDATA"), "Microsoft", "WinGet", "Packages", "Genymobile.scrcpy*", "scrcpy*", name)...)
 		add(filepath.Join(home, "scoop", "apps", "scrcpy", "current", name))
 		add(glob(os.Getenv("ProgramData"), "chocolatey", "lib", "scrcpy", "tools", "scrcpy*", name)...)
+		add(glob(managedDir(), "scrcpy-*", name)...)
 	} else {
 		add("/opt/homebrew/bin/scrcpy", "/usr/local/bin/scrcpy", "/usr/bin/scrcpy", "/snap/bin/scrcpy")
 	}

@@ -49,7 +49,7 @@ func Inactive(c Config) []string {
 	return keys
 }
 
-// Build turns c into scrcpy arguments. Options that do not apply are skipped
+// Build turns c into arguments for scrcpy, or for the webcam worker. Options that do not apply are skipped
 // rather than rejected, so switching modes never invalidates a config.
 func Build(c Config) Result {
 	r := Result{Args: modeArgs(c), Problems: []Problem{}}
@@ -70,6 +70,9 @@ func Build(c Config) Result {
 		default:
 			r.Args = append(r.Args, "--"+o.Key+"="+v)
 		}
+	}
+	if c.Mode == ModeWebcam {
+		return r // there is no scrcpy to pass more to
 	}
 	extra, err := Split(c.Extra)
 	if err != nil {

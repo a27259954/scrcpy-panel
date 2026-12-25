@@ -18,11 +18,12 @@ const (
 
 var (
 	screen       = []Mode{ModeScreen}
-	camera       = []Mode{ModeCamera}
+	camera       = []Mode{ModeCamera, ModeWebcam}
 	app          = []Mode{ModeApp}
 	display      = []Mode{ModeScreen, ModeApp}
 	controllable = []Mode{ModeScreen, ModeApp, ModeOTG}
 	everywhere   = []Mode{ModeScreen, ModeCamera, ModeApp, ModeOTG}
+	capture      = []Mode{ModeScreen, ModeCamera, ModeApp, ModeWebcam} // done on the phone
 
 	rotations = []string{"0", "90", "180", "270"}
 	orients   = []string{"0", "90", "180", "270", "flip0", "flip90", "flip180", "flip270"}
@@ -40,7 +41,7 @@ var catalogue = []Option{
 	{Key: "camera-size", Kind: KindText, Section: SectionSource, Modes: camera, Lookup: LookupCameraSizes, Pattern: patternSize, Values: []string{"3840x2160", "2560x1440", "1920x1080", "1280x720"}},
 	{Key: "camera-ar", Kind: KindText, Section: SectionSource, Modes: camera, Pattern: patternAspectRatio, Values: []string{"sensor", "16:9", "4:3", "1:1"}, Excludes: []string{"camera-size"}},
 	{Key: "camera-fps", Kind: KindText, Section: SectionSource, Modes: camera, Lookup: LookupCameraFPS, Pattern: patternInteger, Values: []string{"24", "30", "60"}, Default: "30", Unit: "fps"},
-	{Key: "camera-high-speed", Kind: KindFlag, Section: SectionSource, Modes: camera},
+	{Key: "camera-high-speed", Kind: KindFlag, Section: SectionSource, Modes: []Mode{ModeCamera}},
 	{Key: "camera-zoom", Kind: KindText, Section: SectionSource, Modes: camera, Pattern: patternDecimal, Default: "1", Unit: "×"},
 	{Key: "camera-torch", Kind: KindFlag, Section: SectionSource, Modes: camera},
 	{Key: "display-id", Kind: KindEnum, Section: SectionSource, Modes: screen, Lookup: LookupDisplays, Default: "0"},
@@ -50,19 +51,20 @@ var catalogue = []Option{
 	{Key: "flex-display", Kind: KindFlag, Section: SectionSource, Modes: app},
 	{Key: "no-vd-destroy-content", Kind: KindFlag, Section: SectionSource, Modes: app},
 	{Key: "no-vd-system-decorations", Kind: KindFlag, Section: SectionSource, Modes: app, Inverted: true},
+	{Key: "vd-desktop-mode", Kind: KindFlag, Section: SectionSource, Modes: app},
 	{Key: "display-ime-policy", Kind: KindEnum, Section: SectionSource, Modes: display, Values: []string{"local", "fallback", "hide"}},
 	{Key: "vd-name", Kind: KindText, Section: SectionSource, Modes: app, Default: "scrcpy"},
 
 	// Video
 	{Key: "no-video", Kind: KindFlag, Section: SectionVideo, Inverted: true},
-	{Key: "video-bit-rate", Kind: KindText, Section: SectionVideo, Pattern: patternBitRate, Values: []string{"4M", "8M", "16M", "30M", "50M"}, Default: "8M", Unit: "bps", Excludes: []string{"no-video"}},
-	{Key: "max-size", Kind: KindText, Section: SectionVideo, Pattern: patternInteger, Values: []string{"1024", "1280", "1920", "2560"}, Unit: "px", Excludes: []string{"no-video", "camera-size"}},
+	{Key: "video-bit-rate", Kind: KindText, Section: SectionVideo, Modes: capture, Pattern: patternBitRate, Values: []string{"4M", "8M", "16M", "30M", "50M"}, Default: "8M", Unit: "bps", Excludes: []string{"no-video"}},
+	{Key: "max-size", Kind: KindText, Section: SectionVideo, Modes: capture, Pattern: patternInteger, Values: []string{"1024", "1280", "1920", "2560"}, Unit: "px", Excludes: []string{"no-video", "camera-size"}},
 	{Key: "max-fps", Kind: KindText, Section: SectionVideo, Modes: display, Pattern: patternDecimal, Values: []string{"30", "60", "90", "120"}, Unit: "fps", Excludes: []string{"no-video"}},
 	{Key: "video-codec", Kind: KindEnum, Section: SectionVideo, Values: []string{"h264", "h265", "av1", "vp8", "vp9"}, Default: "h264", Excludes: []string{"no-video"}},
-	{Key: "capture-orientation", Kind: KindEnum, Section: SectionVideo, Values: append(append([]string{}, orients...), "@", "@0", "@90", "@180", "@270"), Default: "0", Excludes: []string{"no-video"}},
+	{Key: "capture-orientation", Kind: KindEnum, Section: SectionVideo, Modes: capture, Values: append(append([]string{}, orients...), "@", "@0", "@90", "@180", "@270"), Default: "0", Excludes: []string{"no-video"}},
 	{Key: "display-orientation", Kind: KindEnum, Section: SectionVideo, Values: orients, Default: "0", Excludes: []string{"no-video"}},
-	{Key: "angle", Kind: KindText, Section: SectionVideo, Pattern: `^-?\d+(\.\d+)?$`, Default: "0", Unit: "°", Excludes: []string{"no-video"}},
-	{Key: "crop", Kind: KindText, Section: SectionVideo, Pattern: patternCrop, Excludes: []string{"no-video"}},
+	{Key: "angle", Kind: KindText, Section: SectionVideo, Modes: capture, Pattern: `^-?\d+(\.\d+)?$`, Default: "0", Unit: "°", Excludes: []string{"no-video"}},
+	{Key: "crop", Kind: KindText, Section: SectionVideo, Modes: capture, Pattern: patternCrop, Excludes: []string{"no-video"}},
 	{Key: "video-buffer", Kind: KindNumber, Section: SectionVideo, Max: 10000, Default: "0", Unit: "ms", Excludes: []string{"no-video"}},
 
 	// Audio
@@ -126,13 +128,13 @@ var catalogue = []Option{
 	{Key: "screen-off-timeout", Kind: KindNumber, Section: SectionDevice, Modes: display, Min: 1, Max: 86400, Unit: "s"},
 
 	// Encoding and rendering
-	{Key: "video-encoder", Kind: KindText, Section: SectionEncoding, Lookup: LookupVideoEncoders, Excludes: []string{"no-video"}},
-	{Key: "video-codec-options", Kind: KindText, Section: SectionEncoding, Pattern: patternCodecOpts, Excludes: []string{"no-video"}},
+	{Key: "video-encoder", Kind: KindText, Section: SectionEncoding, Modes: capture, Lookup: LookupVideoEncoders, Excludes: []string{"no-video"}},
+	{Key: "video-codec-options", Kind: KindText, Section: SectionEncoding, Modes: capture, Pattern: patternCodecOpts, Excludes: []string{"no-video"}},
 	{Key: "audio-encoder", Kind: KindText, Section: SectionEncoding, Lookup: LookupAudioEncoders, Excludes: []string{"no-audio"}},
 	{Key: "audio-codec-options", Kind: KindText, Section: SectionEncoding, Pattern: patternCodecOpts, Excludes: []string{"no-audio"}},
-	{Key: "no-downsize-on-error", Kind: KindFlag, Section: SectionEncoding, Inverted: true, Excludes: []string{"no-video"}},
-	{Key: "ignore-video-encoder-constraints", Kind: KindFlag, Section: SectionEncoding, Excludes: []string{"no-video"}},
-	{Key: "min-size-alignment", Kind: KindEnum, Section: SectionEncoding, Values: []string{"1", "2", "4", "8", "16"}, Default: "1", Excludes: []string{"no-video"}},
+	{Key: "no-downsize-on-error", Kind: KindFlag, Section: SectionEncoding, Modes: capture, Inverted: true, Excludes: []string{"no-video"}},
+	{Key: "ignore-video-encoder-constraints", Kind: KindFlag, Section: SectionEncoding, Modes: capture, Excludes: []string{"no-video"}},
+	{Key: "min-size-alignment", Kind: KindEnum, Section: SectionEncoding, Modes: capture, Values: []string{"1", "2", "4", "8", "16"}, Default: "1", Excludes: []string{"no-video"}},
 	{Key: "hwdec", Kind: KindEnum, Section: SectionEncoding, Values: hwdecModes(runtime.GOOS), Default: "auto", Excludes: []string{"no-video"}},
 	{Key: "render-driver", Kind: KindEnum, Section: SectionEncoding, Values: renderDrivers(runtime.GOOS), Excludes: []string{"no-window"}},
 	{Key: "no-mipmaps", Kind: KindFlag, Section: SectionEncoding, Inverted: true, Excludes: []string{"no-window"}},
@@ -147,7 +149,7 @@ var catalogue = []Option{
 	{Key: "kill-adb-on-close", Kind: KindFlag, Section: SectionConnection},
 	{Key: "no-cleanup", Kind: KindFlag, Section: SectionConnection, Inverted: true},
 	{Key: "print-fps", Kind: KindFlag, Section: SectionConnection},
-	{Key: "verbosity", Kind: KindEnum, Section: SectionConnection, Modes: everywhere, Values: []string{"verbose", "debug", "info", "warn", "error"}, Default: "info"},
+	{Key: "verbosity", Kind: KindEnum, Section: SectionConnection, Modes: append([]Mode{ModeWebcam}, everywhere...), Values: []string{"verbose", "debug", "info", "warn", "error"}, Default: "info"},
 }
 
 // Handled lists the scrcpy flags that are deliberately not catalogue entries,
@@ -189,11 +191,11 @@ func hwdecModes(goos string) []string {
 func renderDrivers(goos string) []string {
 	switch goos {
 	case "windows":
-		return []string{"direct3d", "opengl", "opengles2", "opengles", "software"}
+		return []string{"direct3d", "direct3d11", "direct3d12", "opengl", "opengles2", "vulkan", "gpu", "software"}
 	case "darwin":
-		return []string{"metal", "opengl", "software"}
+		return []string{"metal", "opengl", "gpu", "software"}
 	default:
-		return []string{"opengl", "opengles2", "opengles", "software"}
+		return []string{"opengl", "opengles2", "vulkan", "gpu", "software"}
 	}
 }
 

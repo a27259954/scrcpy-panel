@@ -15,6 +15,17 @@ vars:
   CROSS_IMAGE: wails-cross
 
 tasks:
+  build:camera:
+    summary: Builds the webcam component that is embedded into the executable
+    run: once
+    sources:
+      - internal/webcam/native/*
+      - scripts/build-camera.mjs
+    generates:
+      - internal/webcam/dist/scrcpy-panel-camera.dll
+    cmds:
+      - node scripts/build-camera.mjs
+
   build:
     summary: Builds the application for Windows
     cmds:
@@ -34,6 +45,7 @@ tasks:
     summary: Builds the application using native Go cross-compilation
     internal: true
     deps:
+      - task: build:camera
       - task: common:go:mod:tidy
       - task: common:build:frontend
         vars:

@@ -1,4 +1,4 @@
-// Package session runs scrcpy processes and keeps track of them.
+// Package session runs scrcpy and webcam processes and keeps track of them.
 package session
 
 import (
@@ -15,7 +15,6 @@ import (
 
 	"scrcpy-panel/internal/options"
 	"scrcpy-panel/internal/proc"
-	"scrcpy-panel/internal/scrcpy"
 )
 
 type State string
@@ -31,7 +30,21 @@ const maxLogLines = 1000
 // stopTimeout is how long scrcpy may take to finalise a recording.
 var stopTimeout = 8 * time.Second
 
-// Session is a snapshot of one scrcpy process.
+// Program is what a session runs.
+type Program struct {
+	Path string
+	Name string // shown instead of Path
+	Args []string
+	Env  []string
+	// Attached programs end when their standard input is closed. Others, like
+	// scrcpy, are interrupted, and outlive this application if it closes first.
+	Attached bool
+}
+
+// Command is the command line to show for p.
+func (p Program) Command() string { return options.Join(append([]string{p.Name}, p.Args...)) }
+
+// Session is a snapshot of one process.
 type Session struct {
 	ID        string       `json:"id"`
 	Serial    string       `json:"serial"`
@@ -52,10 +65,10 @@ type LogLine struct {
 
 type running struct {
 	Session
-	pid  int
-	kill func() error
-	log  []string
-	done chan struct{}
+	interrupt func()
+	kill      func() error
+	log       []string
+	done      chan struct{}
 }
 
 // Manager owns the sessions. The callbacks may be called from any goroutine.
@@ -68,19 +81,26 @@ type Manager struct {
 	sessions map[string]*running
 }
 
-// Start launches scrcpy with args on the given device.
-func (m *Manager) Start(in scrcpy.Install, s Session, args []string) (Session, error) {
-	if s.Serial != "" {
-		args = append([]string{"--serial=" + s.Serial}, args...)
-	}
+// Start launches p.
+func (m *Manager) Start(p Program, s Session) (Session, error) {
 	// Not tied to a context: sessions may outlive the application window.
-	cmd := proc.Command(context.Background(), in.Path, args...)
-	cmd.Env = in.Env()
+	cmd := proc.Command(context.Background(), p.Path, p.Args...)
+	cmd.Env = p.Env
 	r, w, err := os.Pipe()
 	if err != nil {
 		return Session{}, err
 	}
 	cmd.Stdout, cmd.Stderr = w, w
+	interrupt := func() { proc.Interrupt(cmd.Process.Pid) }
+	if p.Attached {
+		in, err := cmd.StdinPipe()
+		if err != nil {
+			r.Close()
+			w.Close()
+			return Session{}, err
+		}
+		interrupt = func() { in.Close() }
+	}
 	if err := cmd.Start(); err != nil {
 		r.Close()
 		w.Close()
@@ -100,10 +120,10 @@ func (m *Manager) Start(in scrcpy.Install, s Session, args []string) (Session, e
 	}
 	m.next++
 	s.ID = strconv.Itoa(m.next)
-	s.Command = options.Join(append([]string{"scrcpy"}, args...))
+	s.Command = p.Command()
 	s.StartedAt = time.Now().UnixMilli()
 	s.State = StateRunning
-	run := &running{Session: s, pid: cmd.Process.Pid, kill: cmd.Process.Kill, done: make(chan struct{})}
+	run := &running{Session: s, interrupt: interrupt, kill: cmd.Process.Kill, done: make(chan struct{})}
 	m.sessions[s.ID] = run
 	m.mu.Unlock()
 
@@ -213,7 +233,7 @@ func (m *Manager) Stop(id string) {
 	deadline := time.After(stopTimeout)
 	// scrcpy may not have created its window yet, so keep asking.
 	for {
-		proc.Interrupt(r.pid)
+		r.interrupt()
 		select {
 		case <-r.done:
 			return

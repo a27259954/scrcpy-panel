@@ -50,6 +50,12 @@ export enum Issue {
      * rejected command line
      */
     IssueOption = "option",
+
+    /**
+     * Windows refused the virtual camera
+     */
+    IssueWebcam = "webcam",
+    IssueWebcamBusy = "webcamBusy",
 };
 
 /**
@@ -61,7 +67,7 @@ export interface LogLine {
 }
 
 /**
- * Session is a snapshot of one scrcpy process.
+ * Session is a snapshot of one process.
  */
 export interface Session {
     "id": string;

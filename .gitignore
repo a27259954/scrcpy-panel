@@ -6,3 +6,5 @@ bin
 frontend/dist/*
 !frontend/dist/.keep
 frontend/node_modules
+internal/webcam/dist/*
+!internal/webcam/dist/.keep

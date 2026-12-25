@@ -14,6 +14,16 @@ import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 export const Devices = "devices";
 
 /**
+ * Name of the custom event "download".
+ */
+export const Download = "download";
+
+/**
+ * Name of the custom event "install".
+ */
+export const Install = "install";
+
+/**
  * Name of the custom event "log".
  */
 export const Log = "log";

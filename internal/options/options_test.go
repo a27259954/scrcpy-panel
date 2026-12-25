@@ -10,7 +10,7 @@ import (
 // TestCatalogueCoversHelp fails when scrcpy has a flag the application neither
 // exposes nor deliberately handles, and when an entry is not a real flag.
 func TestCatalogueCoversHelp(t *testing.T) {
-	help, err := os.ReadFile("testdata/help-5.1.txt")
+	help, err := os.ReadFile("testdata/help-5.2.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,6 +91,9 @@ func TestBuild(t *testing.T) {
 		{"otg ignores video", Config{Mode: ModeOTG, Values: map[string]string{
 			"video-codec": "h265", "keyboard": "disabled",
 		}}, []string{"--otg", "--keyboard=disabled"}},
+		{"webcam", Config{Mode: ModeWebcam, Extra: "--fullscreen", Values: map[string]string{
+			"camera-facing": "back", "camera-torch": "true", "video-bit-rate": "16M", "window-title": "x",
+		}}, []string{"--camera-facing=back", "--camera-torch", "--video-bit-rate=16M"}},
 		{"unmet need", Config{Mode: ModeScreen, Values: map[string]string{
 			"record-format": "mkv", "audio-dup": "true", "audio-source": "mic",
 		}}, []string{"--audio-source=mic"}},

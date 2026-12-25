@@ -7,6 +7,7 @@ export {
 };
 
 export type {
+    Download,
     Preview,
     State
 } from "./models.js";

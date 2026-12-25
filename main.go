@@ -1,19 +1,26 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"log"
+	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"scrcpy-panel/internal/panel"
+	"scrcpy-panel/internal/scrcpy"
 	"scrcpy-panel/internal/store"
+	"scrcpy-panel/internal/webcam"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == webcam.CommandSetup {
+		os.Exit(webcam.Setup(os.Args[2:]))
+	}
 	path, err := store.DefaultPath()
 	if err != nil {
 		log.Fatal(err)
@@ -21,6 +28,11 @@ func main() {
 	st, err := store.Open(path)
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == webcam.CommandRun {
+		ctx, s := context.Background(), st.Data().Settings
+		os.Exit(webcam.Run(ctx, scrcpy.Find(ctx, s.ScrcpyPath, s.ADBPath), os.Args[2:]))
 	}
 
 	var window *application.WebviewWindow

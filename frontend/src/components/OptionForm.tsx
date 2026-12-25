@@ -1,7 +1,7 @@
 import { Button, Input, SearchBox, Tab, TabList } from "@fluentui/react-components";
 import { ArrowReset20Regular, ChevronDown16Regular, ChevronRight16Regular } from "@fluentui/react-icons";
 import { useCallback, useMemo, useState } from "react";
-import { type Config, type Mode, type Option, Section } from "../api";
+import { type Config, Mode, type Option, Section } from "../api";
 import { type Messages, optionLabel, useMessages, valueLabel } from "../i18n";
 import { OptionField } from "./OptionField";
 
@@ -79,7 +79,7 @@ export function OptionForm({ modes, sections, options, config, inactive, problem
                       inactive={inactive.includes(o.key)} invalid={problems.includes(o.key)}
                     />
                   ))}
-                  {section === Section.SectionConnection && !needle && (
+                  {section === Section.SectionConnection && config.mode !== Mode.ModeWebcam && !needle && (
                     <div className="field field-wide">
                       <label htmlFor="extra">{t.ui.extra}</label>
                       <div className="control">

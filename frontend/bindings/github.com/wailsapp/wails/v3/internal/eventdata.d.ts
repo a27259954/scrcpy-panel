@@ -10,12 +10,20 @@ import type { Events } from "@wailsio/runtime";
 import type * as adb$0 from "../../../../../scrcpy-panel/internal/adb/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import type * as panel$0 from "../../../../../scrcpy-panel/internal/panel/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import type * as scrcpy$0 from "../../../../../scrcpy-panel/internal/scrcpy/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import type * as session$0 from "../../../../../scrcpy-panel/internal/session/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "devices": adb$0.Device[] | null;
+            "download": panel$0.Download;
+            "install": scrcpy$0.Install;
             "log": session$0.LogLine;
             "sessions": session$0.Session[] | null;
         }

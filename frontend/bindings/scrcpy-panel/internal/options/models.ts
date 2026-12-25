@@ -79,6 +79,12 @@ export enum Mode {
      */
     ModeApp = "app",
     ModeOTG = "otg",
+
+    /**
+     * ModeWebcam makes the phone a camera of the computer. It is our own, see
+     * package webcam, and shares the options that concern the phone's side.
+     */
+    ModeWebcam = "webcam",
 };
 
 /**
@@ -94,7 +100,8 @@ export interface Option {
     "section": Section;
 
     /**
-     * Modes restricts the option to some modes. Empty means all but OTG.
+     * Modes restricts the option to some modes. Empty means all that
+     * open a scrcpy window with video.
      */
     "modes": Mode[] | null;
 

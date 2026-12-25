@@ -16,6 +16,28 @@ import * as session$0 from "../session/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as webcam$0 from "../webcam/models.js";
+
+/**
+ * Download is the state of fetching scrcpy, which happens by itself when it is
+ * not installed.
+ */
+export interface Download {
+    /**
+     * there is a build for this system
+     */
+    "available": boolean;
+    "active": boolean;
+
+    /**
+     * bytes
+     */
+    "done": number;
+    "total": number;
+    "error": string;
+}
 
 /**
  * Preview is the command line a config leads to.
@@ -40,6 +62,8 @@ export interface State {
     "sections": options$0.Section[] | null;
     "options": options$0.Option[] | null;
     "install": scrcpy$0.Install;
+    "download": Download;
+    "webcam": webcam$0.Status;
     "devices": adb$0.Device[] | null;
     "sessions": session$0.Session[] | null;
     "data": store$0.Data;

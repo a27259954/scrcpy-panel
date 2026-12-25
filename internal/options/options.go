@@ -14,10 +14,13 @@ const (
 	ModeCamera Mode = "camera"
 	ModeApp    Mode = "app" // apps on a separate virtual display
 	ModeOTG    Mode = "otg"
+	// ModeWebcam makes the phone a camera of the computer. It is our own, see
+	// package webcam, and shares the options that concern the phone's side.
+	ModeWebcam Mode = "webcam"
 )
 
 // Modes lists the modes in display order.
-var Modes = []Mode{ModeScreen, ModeCamera, ModeApp, ModeOTG}
+var Modes = []Mode{ModeWebcam, ModeScreen, ModeCamera, ModeApp, ModeOTG}
 
 // Kind selects the control used to edit an option and how it is validated.
 type Kind string
@@ -78,7 +81,8 @@ type Option struct {
 	Key     string  `json:"key"`
 	Kind    Kind    `json:"kind"`
 	Section Section `json:"section"`
-	// Modes restricts the option to some modes. Empty means all but OTG.
+	// Modes restricts the option to some modes. Empty means all that
+	// open a scrcpy window with video.
 	Modes []Mode `json:"modes"`
 	// Inverted marks a "--no-…" flag presented as a positive switch that is on
 	// by default.

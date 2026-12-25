@@ -18,6 +18,8 @@ const (
 	IssueEncoder      Issue = "encoder"
 	IssueApp          Issue = "app"
 	IssueOption       Issue = "option" // rejected command line
+	IssueWebcam       Issue = "webcam" // Windows refused the virtual camera
+	IssueWebcamBusy   Issue = "webcamBusy"
 )
 
 // rules are ordered from specific to generic; the first match over the whole
@@ -27,11 +29,13 @@ var rules = []struct {
 	any   []string
 }{
 	{IssueUnauthorized, []string{"unauthorized"}},
+	{IssueWebcam, []string{"could not create the virtual camera"}},
+	{IssueWebcamBusy, []string{"the webcam is already running"}},
 	{IssueCameraOld, []string{"Camera mirroring is not supported before Android 12"}},
 	{IssueCamera, []string{"CameraAccessException", "Camera configuration error", "Could not open camera", "Camera error:"}},
 	{IssueInput, []string{"INJECT_EVENTS"}},
 	{IssueApp, []string{"No launchable app", "No app found", "Cannot create launch intent"}},
-	{IssueNoDevice, []string{"Could not find any ADB device", "Could not find ADB device", "Could not find USB device"}},
+	{IssueNoDevice, []string{"Could not find any ADB device", "Could not find ADB device", "Could not find USB device", "adb: device '", "error: device '"}},
 	{IssueEncoder, []string{"Video encoding error", "Capture/encoding error", "MediaCodec$CodecException", "Encoder '"}},
 	{IssueAudioOld, []string{"Audio capture is not supported before Android 11"}},
 	{IssueOption, []string{"unrecognized option", "unknown option", "ambiguous option", "Cannot specify", "Unsupported "}},

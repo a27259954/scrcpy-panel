@@ -22,6 +22,9 @@ import * as session$0 from "../session/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as webcam$0 from "../webcam/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -68,12 +71,26 @@ export function Displays(serial: string): $CancellablePromise<scrcpy$0.Display[]
     return $Call.ByID(37780426, serial);
 }
 
+/**
+ * DownloadScrcpy fetches scrcpy in the background and switches to it.
+ */
+export function DownloadScrcpy(): $CancellablePromise<void> {
+    return $Call.ByID(926614839);
+}
+
 export function EnableWireless(serial: string): $CancellablePromise<void> {
     return $Call.ByID(3145873974, serial);
 }
 
 export function Encoders(serial: string): $CancellablePromise<scrcpy$0.Encoders> {
     return $Call.ByID(1418066652, serial);
+}
+
+/**
+ * InstallWebcam sets up the camera component. Windows asks the user to approve.
+ */
+export function InstallWebcam(): $CancellablePromise<webcam$0.Status> {
+    return $Call.ByID(1860791405);
 }
 
 export function Load(): $CancellablePromise<$models.State> {
@@ -94,6 +111,13 @@ export function Preview(serial: string, c: options$0.Config): $CancellablePromis
 
 export function Remove(id: string): $CancellablePromise<void> {
     return $Call.ByID(1265370533, id);
+}
+
+/**
+ * RemoveWebcam undoes InstallWebcam.
+ */
+export function RemoveWebcam(): $CancellablePromise<webcam$0.Status> {
+    return $Call.ByID(4019838152);
 }
 
 export function RestartADB(): $CancellablePromise<void> {

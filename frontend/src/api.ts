@@ -4,14 +4,16 @@ import { Clipboard } from "@wailsio/runtime";
 import type { Device } from "../bindings/scrcpy-panel/internal/adb/models";
 import type { Config as RawConfig, Option as RawOption } from "../bindings/scrcpy-panel/internal/options/models";
 import { Lookup, Mode, Section } from "../bindings/scrcpy-panel/internal/options/models";
+import type { Download } from "../bindings/scrcpy-panel/internal/panel/models";
 import * as Panel from "../bindings/scrcpy-panel/internal/panel/panel";
 import type { App, Camera, Display, Encoder, Install } from "../bindings/scrcpy-panel/internal/scrcpy/models";
 import { State as SessionState, type Session } from "../bindings/scrcpy-panel/internal/session/models";
 import type { Settings } from "../bindings/scrcpy-panel/internal/store/models";
+import { Status as WebcamStatus } from "../bindings/scrcpy-panel/internal/webcam/models";
 import type { Messages } from "./i18n";
 
-export { Lookup, Mode, Panel, Section, SessionState };
-export type { App, Camera, Device, Display, Encoder, Install, Session, Settings };
+export { Lookup, Mode, Panel, Section, SessionState, WebcamStatus };
+export type { App, Camera, Device, Display, Download, Encoder, Install, Session, Settings };
 
 export type Values = Record<string, string>;
 export interface Config { mode: Mode; values: Values; extra: string }
@@ -31,6 +33,8 @@ export async function load() {
     sections: s.sections ?? [],
     options: (s.options ?? []).map((o): Option => ({ ...o, modes: o.modes ?? [], values: o.values ?? [] })),
     install: s.install,
+    download: s.download,
+    webcam: s.webcam,
     devices: s.devices ?? [],
     sessions: s.sessions ?? [],
     settings: s.data.settings,

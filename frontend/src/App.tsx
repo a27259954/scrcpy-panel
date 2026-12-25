@@ -3,7 +3,7 @@ import {
 } from "@fluentui/react-components";
 import { Settings20Regular } from "@fluentui/react-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Config, describeError, emptyConfig, isReady, Mode, Panel, type Preset, sameConfig } from "./api";
+import { type Config, describeError, emptyConfig, isReady, Mode, Panel, type Preset, sameConfig, WebcamStatus } from "./api";
 import { CommandBar } from "./components/CommandBar";
 import { DeviceList } from "./components/DeviceList";
 import { MissingScrcpy } from "./components/MissingScrcpy";
@@ -11,6 +11,7 @@ import { OptionForm } from "./components/OptionForm";
 import { PresetList } from "./components/PresetList";
 import { SessionList } from "./components/SessionList";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { WebcamSetup } from "./components/WebcamSetup";
 import { WirelessDialog } from "./components/WirelessDialog";
 import { type Messages, messagesFor, MessagesProvider, systemLanguage } from "./i18n";
 import { LookupProvider } from "./lookup";
@@ -37,6 +38,8 @@ export default function App() {
   const { dispatchToast } = useToastController(toaster);
   const messages = useRef<Messages>(messagesFor(systemLanguage()));
   const [dialog, setDialog] = useState<"" | "settings" | "wireless">("");
+  // What to start once the webcam is set up.
+  const [pending, setPending] = useState<{ config: Config; name: string } | null>(null);
 
   const onError = useCallback((err: unknown) => {
     const { title, detail } = describeError(messages.current, err);
@@ -60,8 +63,12 @@ export default function App() {
 
   if (!state) return <FluentProvider theme={fluentTheme}><div className="app" /><Toaster toasterId={toaster} /></FluentProvider>;
 
-  const start = async (config: Config, name = "") => {
+  const launch = async (config: Config, name: string) => {
     try { await Panel.Start(serial, name, config); } catch (err) { onError(err); }
+  };
+  const start = (config: Config, name = "") => {
+    if (config.mode === Mode.ModeWebcam && state.webcam !== WebcamStatus.StatusReady) setPending({ config, name });
+    else launch(config, name);
   };
   const startPreset = (p: Preset) => {
     panel.setDraft(p.config);
@@ -94,12 +101,26 @@ export default function App() {
                 <SessionList sessions={state.sessions} devices={state.devices} />
                 <CommandBar command={preview.command} blocked={blocked} onStart={() => start(draft, state.presets.find((p) => sameConfig(p.config, draft))?.name)} />
               </>
-            ) : <MissingScrcpy onDetect={panel.detect} onChoose={() => setDialog("settings")} />}
+            ) : (
+              <MissingScrcpy
+                download={state.download} misplaced={!!settings.scrcpyPath}
+                onDownload={() => Panel.DownloadScrcpy().catch(onError)} onDetect={panel.detect} onChoose={() => setDialog("settings")}
+              />
+            )}
           </div>
           </div>
           {dialog === "wireless" && <WirelessDialog onClose={() => setDialog("")} />}
           {dialog === "settings" && (
-            <SettingsDialog settings={settings} install={install} onClose={() => setDialog("")} onChange={(c) => panel.saveSettings({ ...settings, ...c })} />
+            <SettingsDialog
+              settings={settings} install={install} webcam={state.webcam} onClose={() => setDialog("")}
+              onChange={(c) => panel.saveSettings({ ...settings, ...c })} onInstallWebcam={panel.installWebcam} onRemoveWebcam={panel.removeWebcam}
+            />
+          )}
+          {pending && (
+            <WebcamSetup
+              onClose={() => setPending(null)}
+              onContinue={async () => { if (await panel.installWebcam()) await launch(pending.config, pending.name); }}
+            />
           )}
           <Toaster toasterId={toaster} position="top-end" />
         </LookupProvider>

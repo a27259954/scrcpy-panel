@@ -17,7 +17,7 @@
         PackageDisplayName="scrcpy-panel"
         PublisherName="CN=scrcpy-panel contributors"
         PublisherDisplayName="scrcpy-panel contributors"
-        Version="0.1.0.0"
+        Version="0.2.0.0"
         PackageDescription="A scrcpy-panel application">
         <Capabilities>
             <Capability Name="runFullTrust" />

@@ -66,7 +66,7 @@ button:focus-visible, pre:focus-visible { outline: 2px solid var(--colorStrokeFo
 .field { display: grid; grid-template-columns: minmax(0, 1fr) 184px; align-items: center; column-gap: 12px; min-height: 32px; }
 .field-wide { grid-column: 1 / -1; grid-template-columns: 150px minmax(0, 1fr); }
 .field[data-inactive] label { color: var(--colorNeutralForegroundDisabled); }
-.field .has-hint { text-decoration: underline dotted var(--colorNeutralStroke1); text-underline-offset: 3px; justify-self: start; }
+.has-hint { text-decoration: underline dotted var(--colorNeutralStroke1); text-underline-offset: 3px; justify-self: start; }
 .control > * { width: 100%; }
 .control > .fui-Switch { width: auto; margin-left: -8px; }
 .control .fui-Combobox { min-width: 0; }
@@ -110,6 +110,7 @@ button:focus-visible, pre:focus-visible { outline: 2px solid var(--colorStrokeFo
 .settings { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px 24px; }
 .settings > label, .settings > span:first-child { max-width: 190px; }
 .settings > .fui-Switch { margin-left: -8px; }
-.missing { margin: auto; display: grid; gap: 16px; }
+.settings .component { display: flex; align-items: center; gap: 8px; }
+.missing { margin: auto; display: grid; gap: 16px; min-width: 320px; max-width: 480px; }
 .install { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; background: var(--colorNeutralBackground3); }
 .install code { user-select: text; }
