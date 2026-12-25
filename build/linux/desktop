@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=scrcpy-panel
+Comment=Desktop panel for scrcpy
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/scrcpy-panel %u
+Terminal=false
+Type=Application
+Icon=scrcpy-panel
+Categories=Utility;
+StartupWMClass=scrcpy-panel
+
+ 

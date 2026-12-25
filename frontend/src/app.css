@@ -1,0 +1,115 @@
+/* Layout only. Colours and type come from the Fluent theme variables. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+html, body { overflow: hidden; }
+ul { list-style: none; margin: 0; padding: 0; }
+h2, h3, p { margin: 0; }
+code, pre, .mono, .mono input { font-family: "Cascadia Mono", Consolas, "SF Mono", monospace; font-size: 12px; }
+
+.app {
+  display: grid; grid-template-columns: 236px minmax(0, 1fr); height: 100vh;
+  font-size: 13px; line-height: 18px; user-select: none;
+}
+.muted, .note { color: var(--colorNeutralForeground3); }
+.note { font-size: 12px; line-height: 16px; }
+.warn { color: var(--colorStatusWarningForeground1); }
+.error { color: var(--colorStatusDangerForeground1); }
+.spacer { flex: 1; }
+.fill { width: 100%; }
+
+/* Side pane */
+aside {
+  display: flex; flex-direction: column; min-height: 0; padding: 8px;
+  background: var(--colorNeutralBackground2); border-right: 1px solid var(--colorNeutralStroke2);
+}
+.pane { margin-bottom: 12px; }
+.pane-grow { flex: 1; min-height: 0; overflow-y: auto; }
+.pane header { display: flex; align-items: center; height: 28px; padding-left: 8px; }
+.pane h2 { flex: 1; font-size: 12px; font-weight: 600; color: var(--colorNeutralForeground2); }
+.pane .muted { padding: 4px 8px; }
+.row { display: flex; align-items: center; border-radius: 3px; }
+.row:hover { background: var(--colorNeutralBackground2Hover); }
+.row[data-selected] { background: var(--colorNeutralBackground2Selected); }
+.row-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 0 5px 8px;
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer;
+}
+.row-main:disabled { cursor: default; }
+.row-main > svg { flex: none; }
+.row-text { display: flex; flex-direction: column; min-width: 0; }
+.row-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-text > .warn { white-space: normal; font-size: 12px; line-height: 16px; }
+.row .fui-Button { min-width: 24px; padding: 0; }
+.row .fui-Spinner { margin-right: 4px; }
+aside > .settings-button { justify-content: flex-start; padding-left: 8px; font-weight: 400; }
+
+button:focus-visible, pre:focus-visible { outline: 2px solid var(--colorStrokeFocus2); outline-offset: -2px; }
+
+/* Options */
+.content { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.form-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 12px 4px 8px; border-bottom: 1px solid var(--colorNeutralStroke2); }
+.form-head .fui-SearchBox { flex: 0 1 190px; min-width: 0; }
+.sections { flex: 1; overflow-y: auto; padding: 4px 16px 16px; scrollbar-gutter: stable; }
+.sections > .muted { padding: 12px 4px; }
+.section-head {
+  display: flex; align-items: center; gap: 6px; width: 100%; height: 34px; padding: 0;
+  font: inherit; font-weight: 600; color: inherit; text-align: left; background: none; border: 0; cursor: pointer;
+}
+.section-head:disabled { cursor: default; }
+.section-head > * { flex: none; }
+.section-head > .summary {
+  flex: 1; min-width: 0; margin-left: 10px; font-weight: 400; color: var(--colorNeutralForeground3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); column-gap: 40px; padding: 0 0 10px 22px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) 184px; align-items: center; column-gap: 12px; min-height: 32px; }
+.field-wide { grid-column: 1 / -1; grid-template-columns: 150px minmax(0, 1fr); }
+.field[data-inactive] label { color: var(--colorNeutralForegroundDisabled); }
+.field .has-hint { text-decoration: underline dotted var(--colorNeutralStroke1); text-underline-offset: 3px; justify-self: start; }
+.control > * { width: 100%; }
+.control > .fui-Switch { width: auto; margin-left: -8px; }
+.control .fui-Combobox { min-width: 0; }
+.control .fui-Combobox input { width: 100%; min-width: 0; }
+.control > .error { font-size: 12px; }
+.fui-Select__select[data-unset] { color: var(--colorNeutralForeground4); }
+.fui-Select__select option { color: var(--colorNeutralForeground1); }
+.fui-Option { font-size: 13px; }
+.unit { color: var(--colorNeutralForeground3); font-size: 12px; }
+.hint { margin-bottom: 4px; white-space: pre-line; }
+.wide-list { width: max-content !important; min-width: 184px; max-width: 460px; }
+.choice { display: flex; flex: 1; justify-content: space-between; gap: 20px; }
+.choice .note { white-space: nowrap; }
+
+/* Sessions and command line */
+.sessions { max-height: 40%; overflow-y: auto; border-top: 1px solid var(--colorNeutralStroke2); }
+.sessions > li + li { border-top: 1px solid var(--colorNeutralStroke3); }
+.session { display: flex; align-items: center; gap: 12px; padding: 4px 12px 4px 16px; min-height: 34px; }
+.session > * { flex: none; }
+.status { min-width: 52px; font-weight: 600; }
+.status[data-status="running"] { color: var(--colorStatusSuccessForeground1); }
+.status[data-status="failed"] { color: var(--colorStatusDangerForeground1); }
+.session > .session-issue { flex: 1; min-width: 0; }
+.log { position: relative; margin: 0 16px 8px; background: var(--colorNeutralBackground3); }
+.log pre { height: 170px; margin: 0; padding: 8px; overflow: auto; user-select: text; }
+.log .fui-Button { position: absolute; top: 4px; right: 16px; }
+.command-bar {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px;
+  background: var(--colorNeutralBackground2); border-top: 1px solid var(--colorNeutralStroke2);
+}
+.command-bar code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+
+/* Dialogs and the missing-scrcpy page */
+.dialog-small { max-width: 480px; }
+.inline-form { display: flex; align-items: flex-end; gap: 8px; }
+.inline-form .fui-Field { flex: 1; min-width: 0; }
+.inline-form .fui-Input { width: 100%; min-width: 0; }
+.inline-form .code-field { flex: 0 0 104px; }
+.inline-form + h3 { margin: 24px 0 8px; font-size: 14px; }
+.inline-form ~ p { margin-top: 12px; user-select: text; }
+.settings { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px 24px; }
+.settings > label, .settings > span:first-child { max-width: 190px; }
+.settings > .fui-Switch { margin-left: -8px; }
+.missing { margin: auto; display: grid; gap: 16px; }
+.install { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; background: var(--colorNeutralBackground3); }
+.install code { user-select: text; }

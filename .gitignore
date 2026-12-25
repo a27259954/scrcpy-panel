@@ -1,0 +1,8 @@
+.task
+.wails
+.claude
+bin
+*.syso
+frontend/dist/*
+!frontend/dist/.keep
+frontend/node_modules

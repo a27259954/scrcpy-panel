@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Test
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
+      - name: Build
+        run: wails3 build
+      - name: Generated bindings are up to date
+        run: git diff --exit-code -- frontend/bindings
+      - name: Package
+        run: node scripts/package.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: scrcpy-panel-windows-amd64
+          path: bin/release/*
+          if-no-files-found: error

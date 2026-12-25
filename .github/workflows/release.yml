@@ -1,0 +1,33 @@
+# Pushing a tag such as v0.1.0 builds it and prepares a draft release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches the version in build/config.yml
+        run: |
+          grep -qF "version: \"${GITHUB_REF_NAME#v}\"" build/config.yml
+      - uses: actions/download-artifact@v8
+        with:
+          name: scrcpy-panel-windows-amd64
+          path: release
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag --generate-notes
